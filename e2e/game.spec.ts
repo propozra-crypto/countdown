@@ -9,6 +9,7 @@ test('campaign: menu, dialogue, locations, loot, save/reload, final boss', async
     const { game } = await import('/src/main.ts' as string);
     return game.scene.isActive('Menu');
   });
+  await page.waitForTimeout(250);
   await page.mouse.click(480, 220);
   await page.waitForTimeout(1600);
   const result = await page.evaluate(async () => {
@@ -54,4 +55,28 @@ test('campaign: menu, dialogue, locations, loot, save/reload, final boss', async
   });
   expect(resumed).toEqual({ location: 'ruins', damage: 40, complete: true, victory: true });
   expect(errors).toEqual([]);
+});
+
+test('screen joystick moves hero and screen pause freezes physics', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('canvas')).toBeVisible();
+  await page.waitForFunction(async () => (await import('/src/main.ts' as string)).game.scene.isActive('Menu'));
+  await page.waitForTimeout(250);
+  await page.mouse.click(480, 220);
+  await page.waitForTimeout(1600);
+  await page.evaluate(async () => {
+    const s = (await import('/src/main.ts' as string)).game.scene.getScene('Game');
+    while (s.dialogue.active) s.dialogue.advance();
+    s.player.setPosition(640, 480);
+  });
+  await page.mouse.move(90, 550);
+  await page.mouse.down();
+  await page.mouse.move(125, 550);
+  await page.waitForTimeout(300);
+  await page.mouse.up();
+  const x = await page.evaluate(async () => (await import('/src/main.ts' as string)).game.scene.getScene('Game').player.x);
+  expect(x).toBeGreaterThan(650);
+  await page.mouse.click(900, 120);
+  await page.waitForTimeout(100);
+  expect(await page.evaluate(async () => (await import('/src/main.ts' as string)).game.scene.getScene('Game').physics.world.isPaused)).toBe(true);
 });

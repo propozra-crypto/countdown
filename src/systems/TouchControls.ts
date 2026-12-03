@@ -27,7 +27,7 @@ export class TouchControls {
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
     // Мультитач: нужно минимум 3 указателя (джойстик + 2 кнопки сразу).
-    scene.input.addPointer(3);
+    if (scene.input.manager.pointers.length < 4) scene.input.addPointer(3);
     this.build();
   }
 
@@ -45,9 +45,10 @@ export class TouchControls {
 
     const base = scene.make.graphics({ x: 0, y: 0 }, false);
     base.fillStyle(0x000000, 0.35);
-    base.fillCircle(joyX, joyY, this.joyRadius + 8);
+    base.fillCircle(64, 64, this.joyRadius + 8);
     base.lineStyle(3, 0xffffff, 0.5);
-    base.strokeCircle(joyX, joyY, this.joyRadius + 8);
+    base.strokeCircle(64, 64, this.joyRadius + 8);
+    if (scene.textures.exists('joy-base')) scene.textures.remove('joy-base');
     base.generateTexture('joy-base', (this.joyRadius + 8) * 2, (this.joyRadius + 8) * 2);
     base.destroy();
     this.joyBase = scene.add.image(joyX, joyY, 'joy-base').setAlpha(0.85);
@@ -62,6 +63,7 @@ export class TouchControls {
     knob.fillCircle(26, 26, 24);
     knob.lineStyle(2, 0x334155, 0.9);
     knob.strokeCircle(26, 26, 24);
+    if (scene.textures.exists('joy-knob')) scene.textures.remove('joy-knob');
     knob.generateTexture('joy-knob', 52, 52);
     knob.destroy();
     this.joyKnob = scene.add.image(joyX, joyY, 'joy-knob').setAlpha(0.9);
@@ -74,6 +76,7 @@ export class TouchControls {
       g.lineStyle(3, 0xffffff, 0.7);
       g.strokeCircle(r, r, r);
       const key = `btn-${label}`;
+      if (scene.textures.exists(key)) scene.textures.remove(key);
       g.generateTexture(key, r * 2, r * 2);
       g.destroy();
       const img = scene.add.image(x, y, key).setAlpha(0.9);
@@ -97,6 +100,7 @@ export class TouchControls {
     mkBtn(w - 150, h - 150, 24, 'ЗЕЛ', 0x9333ea, () => { this.potionPressed = true; });
 
     this.container.add([this.joyBase, this.joyKnob]);
+    this.container.list.forEach(child => (child as Phaser.GameObjects.Image).setScrollFactor(0));
   }
 
   private joyDown(p: Phaser.Input.Pointer): void {

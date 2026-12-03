@@ -36,8 +36,9 @@ export class DialogueUI {
     }).setOrigin(1, 0.5);
 
     this.container = scene.add.container(0, 0, [box, this.nameText, this.bodyText, this.hintText])
-      .setDepth(1000).setScrollFactor(0).setVisible(false);
+      .setDepth(1000).setScrollFactor(0, 0, true).setVisible(false);
 
+    this.container.list.forEach(child => (child as Phaser.GameObjects.Image).setScrollFactor(0));
     box.setInteractive();
     box.on('pointerdown', () => this.advance());
   }

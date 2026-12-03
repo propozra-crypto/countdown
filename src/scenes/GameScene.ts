@@ -28,6 +28,8 @@ interface Enemy {
   // Босс
   chargeCd?: number;
   charging?: boolean;
+  chargeTime?: number;
+  windupTime?: number;
   summoned?: boolean;
 }
 
@@ -765,6 +767,7 @@ export class GameScene extends Phaser.Scene {
     const b1 = mkBtn(this.scale.height / 2 + 60, '▶ Продолжить (свободная игра)', () => panel.destroy());
     const b2 = mkBtn(this.scale.height / 2 + 115, '▶ В главное меню', () => this.scene.start('Menu'));
     panel.add([bg, title, stats, b1, b2]);
+    panel.list.forEach(child => (child as Phaser.GameObjects.Image).setScrollFactor(0));
   }
 
   // ---------- Эффекты / HUD ----------
@@ -843,6 +846,7 @@ export class GameScene extends Phaser.Scene {
       const b1 = mkBtn(this.scale.height / 2 - 20, '▶ Продолжить', () => this.togglePause());
       const b2 = mkBtn(this.scale.height / 2 + 40, '▶ В главное меню', () => this.scene.start('Menu'));
       panel.add([bg, title, b1, b2]);
+      panel.list.forEach(child => (child as Phaser.GameObjects.Image).setScrollFactor(0));
       this.pauseContainer = panel;
     } else {
       this.pauseContainer?.destroy();
@@ -943,15 +947,29 @@ export class GameScene extends Phaser.Scene {
         // Босс: рывок
         if (e.type === 'boss') {
           e.chargeCd = (e.chargeCd ?? 4000) - delta;
-          if (e.charging) {
-            e.charging = false;
-            eb.setVelocity(Math.cos(ang) * 380, Math.sin(ang) * 380);
-            this.time.delayedCall(380, () => { if (!e.dead) eb.setVelocity(0, 0); });
-          } else if (e.chargeCd <= 0 && dist > 120 && dist < 420) {
+          if ((e.chargeTime ?? 0) > 0) {
+            e.chargeTime! -= delta;
+            if (dist < 70 && e.attackCd <= 0) {
+              e.attackCd = 900;
+              this.hurtPlayer(e.dmg, e.sprite.x, e.sprite.y);
+            }
+            continue;
+          }
+          if ((e.windupTime ?? 0) > 0) {
+            e.windupTime! -= delta;
+            eb.setVelocity(0, 0);
+            if (e.windupTime! <= 0) {
+              e.sprite.clearTint();
+              e.chargeTime = 380;
+              eb.setVelocity(Math.cos(ang) * 380, Math.sin(ang) * 380);
+            }
+            continue;
+          }
+          if (e.chargeCd <= 0 && dist > 120 && dist < 420) {
             e.chargeCd = 5000;
-            e.charging = true;
+            e.windupTime = 500;
+            eb.setVelocity(0, 0);
             e.sprite.setTintFill(0xffaa00);
-            this.time.delayedCall(500, () => e.sprite.clearTint());
             continue;
           }
         }
