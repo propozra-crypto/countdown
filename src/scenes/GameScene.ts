@@ -61,6 +61,7 @@ export class GameScene extends Phaser.Scene {
   private quests = new QuestSystem();
   private inv = new Inventory();
 
+  private openedChests = new Set<string>();
   private location: LocationId = 'village';
   private hp = 100;
   private facing = new Phaser.Math.Vector2(0, 1);
@@ -100,6 +101,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   init(data: { newGame?: boolean }): void {
+    this.openedChests.clear();
+    this.attackCd = this.dashCd = this.dashTime = this.hurtCd = 0;
     this.quests.reset();
     this.inv.reset();
     this.hp = this.inv.maxHp;
@@ -129,6 +132,7 @@ export class GameScene extends Phaser.Scene {
     this.buildLocation('village', WORLD_W / 2, WORLD_H / 2);
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
     this.bindKeys();
+    this.refreshHud();
 
     // Вступительная заставка: карточка главы + диалоги.
     this.showChapterCard(1);
@@ -140,6 +144,8 @@ export class GameScene extends Phaser.Scene {
   // ---------- Построение мира ----------
 
   private clearWorld(): void {
+    this.physics.world.colliders.destroy();
+    this.walls?.destroy();
     for (const o of this.worldObjects) o.destroy();
     this.worldObjects = [];
     this.enemies = [];
@@ -166,6 +172,7 @@ export class GameScene extends Phaser.Scene {
   private buildLocation(id: LocationId, spawnX: number, spawnY: number): void {
     this.clearWorld();
     this.location = id;
+    this.bossIntroDone = false;
     this.walls = this.physics.add.staticGroup();
     const rand = seeded(id === 'village' ? 101 : id === 'forest' ? 202 : 303);
 
@@ -293,7 +300,7 @@ export class GameScene extends Phaser.Scene {
     this.spawnEnemy('skeleton', 980, 300);
     this.spawnEnemy('spider', 300, 650);
     this.spawnEnemy('spider', 980, 650);
-    this.spawnBoss(640, 300);
+    if (!this.quests.isCompleted('q6')) this.spawnBoss(640, 300);
   }
 
   // ---------- Спавн сущностей ----------
@@ -308,8 +315,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   private spawnChest(id: string, x: number, y: number): void {
-    const s = this.add.image(x, y, 'chest-closed').setScale(2).setDepth(3);
-    this.chests.push({ sprite: s, id, opened: false });
+    const opened = this.openedChests.has(id);
+    const s = this.add.image(x, y, opened ? 'chest-open' : 'chest-closed').setScale(2).setDepth(3);
+    this.chests.push({ sprite: s, id, opened });
     this.worldObjects.push(s);
   }
 
@@ -511,6 +519,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     chest.opened = true;
+    this.openedChests.add(chest.id);
     chest.sprite.setTexture('chest-open');
     let lootText = 'Лут: ';
     if (chest.id === 'village-chest') {
@@ -574,6 +583,10 @@ export class GameScene extends Phaser.Scene {
   private checkChapterCard(): void {
     const cur = this.quests.current();
     // Сундук мог быть открыт раньше: амулет уже в инвентаре — засчитать q5.
+    if (cur?.def.id === 'q3' && this.inv.crystals >= 3) {
+      this.finishQuest('q3');
+      return;
+    }
     if (cur && cur.def.id === 'q5' && this.inv.hasAmulet) {
       this.finishQuest('q5');
       return;
@@ -824,12 +837,15 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (this.dialogue.active || this.paused) {
+      this.physics.world.pause();
       if (this.touch.actionPressed && this.dialogue.active) {
         this.dialogue.advance();
       }
       this.touch.consume();
       return;
     }
+
+    this.physics.world.resume();
 
     // Движение игрока
     const body = this.player.body as Phaser.Physics.Arcade.Body;
