@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.DS_Store
+*.local
+# Capacitor Android project генерируется в CI (npx cap add android)
+android/
+ios/
+# Gradle / IDE
+.gradle/
+.idea/
+*.iml
+local.properties
+# Тесты / логи
+coverage/
+*.log

@@ -1,0 +1,27 @@
+{
+  "name": "countdown-rpg",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Сюжетная мобильная 2D Action-RPG (Zelda-like) на TypeScript + Vite + Phaser 3 + Capacitor",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "assets": "node scripts/generate-assets.mjs",
+    "test": "vitest run",
+    "cap:sync": "npm run build && npx cap sync",
+    "cap:open:android": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "phaser": "^3.80.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0",
+    "typescript": "^5.5.4",
+    "vite": "^5.4.8",
+    "vitest": "^2.1.2"
+  }
+}
