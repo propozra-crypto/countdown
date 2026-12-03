@@ -33,22 +33,22 @@ export class GameScene extends Phaser.Scene {
     const H = 960;
     for (let x = 0; x < W; x += 32) {
       for (let y = 0; y < H; y += 32) {
-        this.add.image(x + 16, y + 16, 'tile-grass');
+        this.add.image(x + 16, y + 16, 'tile-grass').setScale(2);
       }
     }
     const walls = this.physics.add.staticGroup();
     for (let x = 0; x < W; x += 32) {
-      walls.create(x + 16, 16, 'tile-wall');
-      walls.create(x + 16, H - 16, 'tile-wall');
+      walls.create(x + 16, 16, 'tile-wall').setScale(2);
+      walls.create(x + 16, H - 16, 'tile-wall').setScale(2);
     }
     for (let y = 0; y < H; y += 32) {
-      walls.create(16, y + 16, 'tile-wall');
-      walls.create(W - 16, y + 16, 'tile-wall');
+      walls.create(16, y + 16, 'tile-wall').setScale(2);
+      walls.create(W - 16, y + 16, 'tile-wall').setScale(2);
     }
 
-    this.player = this.physics.add.sprite(W / 2, H / 2, 'hero-0');
+    this.player = this.physics.add.sprite(W / 2, H / 2, 'hero-down-0');
     this.player.setCollideWorldBounds(true);
-    this.player.setScale(1.4);
+    this.player.setScale(2);
     this.physics.add.collider(this.player, walls);
 
     this.cameras.main.setBounds(0, 0, W, H);
@@ -89,7 +89,7 @@ export class GameScene extends Phaser.Scene {
     const len = Math.hypot(vx, vy);
     if (len > 0) {
       body.setVelocity((vx / len) * speed, (vy / len) * speed);
-      this.player.play('hero-walk', true);
+      this.player.play('hero-down', true);
       this.player.setFlipX(vx < 0);
     } else {
       body.setVelocity(0, 0);
@@ -104,7 +104,7 @@ export class GameScene extends Phaser.Scene {
     if (wantAttack && this.attackCd <= 0) {
       this.attackCd = 350;
       const s = this.add.image(this.player.x + (this.player.flipX ? -28 : 28), this.player.y, 'slash')
-        .setDepth(50).setFlipX(this.player.flipX);
+        .setDepth(50).setScale(2.5).setFlipX(this.player.flipX);
       this.tweens.add({ targets: s, alpha: 0, angle: this.player.flipX ? -60 : 60, duration: 150, onComplete: () => s.destroy() });
     }
     if (wantDash && this.dashCd <= 0) {
