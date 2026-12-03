@@ -10,16 +10,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
+      - name: Prepare preinstalled Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          if ! sdkmanager "platforms;android-34" "build-tools;34.0.0" > sdk.log 2>&1; then
+            echo "::error::$(tail -c 3000 sdk.log | tr '\n' ' ')"
+            exit 1
+          fi
       - run: npm ci
       - run: npm run assets
       - run: npm test
@@ -33,7 +39,10 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          if ! ./gradlew assembleDebug --no-daemon > gradle.log 2>&1; then
+            echo "::error::$(tail -c 3500 gradle.log | tr '\n' ' ')"
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: countdown-rpg-debug-apk

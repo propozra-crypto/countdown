@@ -589,6 +589,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   private onQuestProgress(type: string, target: string, amount = 1): void {
+    if (type === 'collect' && target === 'crystal' && this.quests.current()?.def.id === 'q3') {
+      amount = Math.max(0, this.inv.crystals - (this.quests.current()?.progress ?? 0));
+    }
     const reward = this.quests.addProgress(type, target, amount);
     if (reward) this.applyReward(reward, this.quests.current()?.def.title ?? 'Квест');
   }
