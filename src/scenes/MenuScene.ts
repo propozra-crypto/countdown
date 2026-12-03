@@ -1,3 +1,5 @@
+import { audio } from '../systems/AudioSystem';
+import { readSave } from '../systems/SaveSystem';
 import Phaser from 'phaser';
 
 /** Главное меню: Новая игра / Продолжить / Как играть. */
@@ -8,6 +10,8 @@ export class MenuScene extends Phaser.Scene {
 
   create(): void {
     const { width, height } = this.scale;
+    this.input.on('pointerdown', () => audio.unlock());
+    audio.setTheme('village');
     this.cameras.main.setBackgroundColor('#0b1020');
 
     this.add.text(width / 2, 90, 'COUNTDOWN RPG', {
@@ -29,9 +33,14 @@ export class MenuScene extends Phaser.Scene {
     };
 
     mkBtn(220, '▶ Новая игра', () => this.scene.start('Game', { newGame: true }));
-    mkBtn(290, '▶ Продолжить', () => this.scene.start('Game', { newGame: false }));
+    mkBtn(290, readSave() ? '▶ Продолжить' : 'Нет сохранения', () => {
+      if (readSave()) this.scene.start('Game', { newGame: false });
+    });
+    mkBtn(530, 'Звук: вкл / выкл', () => { audio.toggle(); });
+    let help: Phaser.GameObjects.Text | undefined;
     mkBtn(360, '❓ Как играть', () => {
-      this.add.text(width / 2, 430,
+      help?.destroy();
+      help = this.add.text(width / 2, 430,
         'Джойстик слева • Атака/Рывок справа\nWASD + J/K/E/Q на клавиатуре\nЦель: пройди 3 главы и победи босса!',
         { fontFamily: 'monospace', fontSize: '14px', color: '#cbd5e1', align: 'center' }
       ).setOrigin(0.5);

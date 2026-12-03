@@ -1,3 +1,5 @@
+import { audio } from '../systems/AudioSystem';
+import { readSave, writeSave, type SaveData } from '../systems/SaveSystem';
 import Phaser from 'phaser';
 import { TouchControls } from '../systems/TouchControls';
 import { DialogueUI } from '../systems/DialogueUI';
@@ -61,6 +63,7 @@ export class GameScene extends Phaser.Scene {
   private quests = new QuestSystem();
   private inv = new Inventory();
 
+  private loadedSave: SaveData | null = null;
   private openedChests = new Set<string>();
   private location: LocationId = 'village';
   private hp = 100;
@@ -112,7 +115,14 @@ export class GameScene extends Phaser.Scene {
     this.bossIntroDone = false;
     this.victoryShown = false;
     this.paused = false;
-    void data;
+    this.loadedSave = data.newGame ? null : readSave();
+    if (this.loadedSave) {
+      this.inv.deserialize(this.loadedSave.inventory);
+      this.quests.deserialize(this.loadedSave.quests);
+      this.hp = Math.min(this.inv.maxHp, this.loadedSave.hp);
+      this.location = this.loadedSave.location;
+      this.openedChests = new Set(this.loadedSave.opened);
+    }
   }
 
   create(): void {
@@ -129,12 +139,18 @@ export class GameScene extends Phaser.Scene {
     this.touch = new TouchControls(this);
     this.dialogue = new DialogueUI(this);
     this.buildHud();
-    this.buildLocation('village', WORLD_W / 2, WORLD_H / 2);
+    this.buildLocation(this.location, this.loadedSave?.x ?? WORLD_W / 2, this.loadedSave?.y ?? WORLD_H / 2);
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
     this.bindKeys();
     this.refreshHud();
 
     // Вступительная заставка: карточка главы + диалоги.
+    this.events.once('shutdown', () => {
+      this.input.keyboard?.removeAllListeners();
+    });
+    this.time.addEvent({ delay: 5000, loop: true, callback: () => this.saveProgress() });
+    this.input.on('pointerdown', () => audio.unlock());
+    if (this.loadedSave) return;
     this.showChapterCard(1);
     this.time.delayedCall(1400, () => {
       this.dialogue.start(INTRO_CUTSCENE);
@@ -172,6 +188,7 @@ export class GameScene extends Phaser.Scene {
   private buildLocation(id: LocationId, spawnX: number, spawnY: number): void {
     this.clearWorld();
     this.location = id;
+    audio.setTheme(id);
     this.bossIntroDone = false;
     this.walls = this.physics.add.staticGroup();
     const rand = seeded(id === 'village' ? 101 : id === 'forest' ? 202 : 303);
@@ -383,6 +400,11 @@ export class GameScene extends Phaser.Scene {
       fontFamily: 'monospace', fontSize: '34px', color: '#fbbf24', fontStyle: 'bold',
     }).setOrigin(0.5).setScrollFactor(0).setDepth(960).setAlpha(0);
 
+    this.add.text(this.scale.width - 12, 102, 'ПАУЗА', {
+      fontSize: '18px', backgroundColor: '#1e293b', padding: { x: 14, y: 12 },
+    }).setOrigin(1, 0).setScrollFactor(0).setDepth(970).setInteractive()
+      .on('pointerdown', () => this.togglePause());
+
     // Полоса босса
     const bw = 420;
     const bg = this.add.rectangle(this.scale.width / 2, 52, bw, 16, 0x111827, 0.9).setScrollFactor(0).setDepth(950);
@@ -409,6 +431,7 @@ export class GameScene extends Phaser.Scene {
   private tryAttack(): void {
     if (this.dialogue.active || this.paused || this.attackCd > 0) return;
     this.attackCd = 350;
+    audio.effect('attack');
     const dir = this.facing;
     const sx = this.player.x + dir.x * 34;
     const sy = this.player.y + dir.y * 34;
@@ -518,6 +541,7 @@ export class GameScene extends Phaser.Scene {
       this.showBanner('Сундук пуст.');
       return;
     }
+    audio.effect('loot');
     chest.opened = true;
     this.openedChests.add(chest.id);
     chest.sprite.setTexture('chest-open');
@@ -570,6 +594,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private applyReward(reward: QuestReward, title: string): void {
+    audio.effect('quest');
     const parts: string[] = [];
     if (reward.coins) { this.inv.addCoins(reward.coins); parts.push(`+${reward.coins} монет`); }
     if (reward.potions) { this.inv.addPotions(reward.potions); parts.push(`+${reward.potions} зелья`); }
@@ -630,7 +655,7 @@ export class GameScene extends Phaser.Scene {
     // Дроп
     const coins = 1 + Math.floor(Math.random() * 4);
     this.inv.addCoins(coins);
-    if (Math.random() < 0.3) {
+    if (this.location === 'village' || Math.random() < 0.3) {
       this.inv.addCrystals(1);
       this.onQuestProgress('collect', 'crystal', 1);
     }
@@ -667,6 +692,7 @@ export class GameScene extends Phaser.Scene {
 
   private hurtPlayer(dmg: number, fromX: number, fromY: number): void {
     if (this.hurtCd > 0 || this.dialogue.active || this.paused) return;
+    audio.effect('hurt');
     this.hp -= dmg;
     this.hurtCd = 600;
     this.cameras.main.shake(120, 0.004);
@@ -785,9 +811,17 @@ export class GameScene extends Phaser.Scene {
     this.questText.setText(`📜 ${this.quests.progressText()}`);
   }
 
+  private saveProgress(): void {
+    if (!this.player?.active || this.hp <= 0 || this.dialogue.active) return;
+    writeSave({ version: 1, inventory: this.inv.serialize(), quests: this.quests.serialize(),
+      opened: [...this.openedChests], location: this.location, hp: this.hp,
+      x: this.player.x, y: this.player.y });
+  }
+
   private togglePause(): void {
     if (this.dialogue.active) return;
     this.paused = !this.paused;
+    if (this.paused) this.saveProgress();
     if (this.paused) {
       const panel = this.add.container(0, 0).setDepth(1200).setScrollFactor(0);
       const bg = this.add.rectangle(this.scale.width / 2, this.scale.height / 2, 420, 260, 0x0f172a, 0.95)
