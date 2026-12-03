@@ -22,7 +22,12 @@ jobs:
       - name: Prepare preinstalled Android SDK
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
-          if ! sdkmanager "platforms;android-34" "build-tools;34.0.0" > sdk.log 2>&1; then
+          SDKMANAGER="${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::Android SDK missing: $(find /usr/local/lib/android /opt /home/runner -name sdkmanager 2>/dev/null | head -5 | tr '\n' ' ')"
+            exit 1
+          fi
+          if ! "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" > sdk.log 2>&1; then
             echo "::error::$(tail -c 3000 sdk.log | tr '\n' ' ')"
             exit 1
           fi
