@@ -7,6 +7,10 @@ const config: CapacitorConfig = {
   android: {
     allowMixedContent: false,
   },
+  plugins: {
+    StatusBar: { overlaysWebView: true },
+    ScreenOrientation: { orientation: 'landscape' },
+  },
   server: {
     androidScheme: 'https',
   },
