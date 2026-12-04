@@ -14,7 +14,7 @@ python3 -m http.server 8000
 
 ## GitHub Pages
 
-Сайт — статический, без этапа сборки. Workflow `.github/workflows/pages.yml` публикует корень репозитория в GitHub Pages при push в `main` или рабочую ветку, а также поддерживает ручной запуск. Для первой публикации в **Settings → Pages → Build and deployment** выберите **GitHub Actions**, если GitHub не включит источник автоматически. После завершения workflow сайт проекта доступен по адресу `https://propozra-crypto.github.io/countdown/`. Все локальные пути относительные; `.nojekyll` отключает преобразование файлов Jekyll. Three.js загружается с jsDelivr CDN.
+Сайт — статический, без этапа сборки. Workflow `.github/workflows/pages.yml` публикует корень репозитория в GitHub Pages при push в `main` или рабочую ветку, а также поддерживает ручной запуск. **До первой публикации обязательно включите источник `GitHub Actions` в `Settings → Pages → Build and deployment → Source`**; workflow не может создать Pages-сайт через ограниченный `GITHUB_TOKEN`. После включения запустите workflow повторно. Ожидаемый адрес сайта: `https://propozra-crypto.github.io/countdown/`. Все локальные пути относительные; `.nojekyll` отключает преобразование файлов Jekyll. Three.js загружается с jsDelivr CDN.
 
 ## Управление
 
