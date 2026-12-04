@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+    <meta name="theme-color" content="#142323" />
+    <meta name="description" content="Камень и небо — воксельная песочница на Three.js." />
+    <title>Камень и небо — воксельная песочница</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="game-shell" id="game-shell">
+      <canvas id="world-canvas" aria-label="Воксельный мир. Перетащите пальцем или мышью, чтобы осмотреться."></canvas>
+      <div class="world-vignette" aria-hidden="true"></div>
+
+      <header class="hud-top">
+        <div class="brand-lockup">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span class="brand-copy"><strong>КАМЕНЬ <b>И</b> НЕБО</strong><small>ВОКСЕЛЬНАЯ ПЕСОЧНИЦА</small></span>
+        </div>
+        <div class="top-center">
+          <div class="world-status" id="world-status" data-state="loading"><i></i><span data-status-text>ГЕНЕРАЦИЯ МИРА</span></div>
+          <div class="biome-label" id="biome-label">РАВНИНЫ</div>
+        </div>
+        <div class="top-actions">
+          <button class="hud-button inventory-open" id="inventory-button" type="button" aria-label="Открыть инвентарь">E <span>РЮКЗАК</span></button>
+          <button class="icon-button" id="pause-button" type="button" aria-label="Пауза" title="Пауза"><span aria-hidden="true">Ⅱ</span></button>
+        </div>
+      </header>
+
+      <div class="health-panel" aria-label="Здоровье игрока">
+        <span class="health-title">ЗДОРОВЬЕ</span>
+        <div class="health-meter" id="health-meter"><span></span></div>
+        <strong id="health-value">20/20</strong>
+      </div>
+
+      <div class="crosshair" id="crosshair" aria-hidden="true"><i></i><b></b><i></i><b></b></div>
+      <div class="target-readout" id="target-readout" aria-live="polite">
+        <strong id="target-label"></strong><span id="target-hint"></span>
+      </div>
+
+      <div class="desktop-hint" id="desktop-hint">
+        <span>W A S D</span> двигаться <i></i> мышь — обзор <i></i> ЛКМ — добыча <i></i> ПКМ — блок
+      </div>
+
+      <section class="touch-controls is-hidden" id="touch-controls" aria-label="Сенсорное управление">
+        <div class="joystick" id="joystick" aria-label="Джойстик движения"><span class="joystick-ring"></span><span class="joystick-knob"></span></div>
+        <div class="touch-actions">
+          <button class="touch-action use-action" id="touch-use" type="button" aria-label="Использовать">E</button>
+          <button class="touch-action jump-action" id="touch-jump" type="button" aria-label="Прыжок">↑</button>
+          <button class="touch-action break-action" id="touch-break" type="button" aria-label="Удерживайте, чтобы добывать">⛏</button>
+          <button class="touch-action place-action" id="touch-place" type="button" aria-label="Поставить блок">＋</button>
+          <button class="touch-action sprint-action" id="touch-sprint" type="button" aria-label="Удерживайте, чтобы бежать">»</button>
+        </div>
+      </section>
+
+      <footer class="game-bottom">
+        <div class="world-stats"><span><b id="chunk-count">00</b> чанков</span><i></i><span><b id="face-count">0</b> видимых граней</span></div>
+        <div class="hotbar" id="hotbar" aria-label="Панель быстрого доступа"></div>
+        <div class="hotbar-caption">КОЛЁСО / 1–9 <i></i> ВЫБРАННЫЙ ПРЕДМЕТ</div>
+      </footer>
+
+      <section class="start-screen" id="start-screen" aria-label="Начало игры">
+        <div class="start-card">
+          <span class="start-kicker"><i></i> МИР ГОТОВ · СЕМЯ <b id="seed-label">000000</b></span>
+          <h1>Создано<br /><em>из земли.</em></h1>
+          <p>Исследуйте мир, добывайте ресурсы и стройте убежище до наступления ночи.</p>
+          <button class="primary-button" id="start-button" type="button">НАЧАТЬ ИГРУ <span>↗</span></button>
+          <small class="start-tip" id="start-tip">Нажмите, чтобы захватить мышь. Esc — пауза.</small>
+        </div>
+        <div class="start-watermark">FIELD NOTES <b>01—06</b></div>
+      </section>
+
+      <section class="modal is-hidden" id="inventory-modal" role="dialog" aria-modal="true" aria-labelledby="inventory-title">
+        <div class="panel inventory-panel">
+          <header class="panel-header"><div><span class="panel-kicker">СНАРЯЖЕНИЕ</span><h2 id="inventory-title">Инвентарь</h2></div><button class="close-button" id="inventory-close" type="button" aria-label="Закрыть">×</button></header>
+          <div class="inventory-content">
+            <div class="inventory-main"><div class="slot-grid inventory-slots" id="inventory-slots" aria-label="36 ячеек инвентаря"></div><div class="inventory-note">Перетащите предмет кликом между слотами</div></div>
+            <div class="craft-box"><div class="craft-heading"><span>БЫСТРЫЙ КРАФТ</span><small>2 × 2</small></div><div class="craft-layout"><div class="slot-grid craft-grid" id="inventory-craft-grid"></div><span class="craft-arrow">→</span><button class="item-slot craft-output" id="inventory-craft-output" type="button" aria-label="Создать предмет"><span class="craft-result-label">РЕЗУЛЬТАТ</span></button></div><p>Бревно → доски · доски → палки · уголь + палка → факел. Верстак открывает инструменты и печь.</p></div>
+          </div>
+          <div class="cursor-stack" id="cursor-stack"></div>
+        </div>
+      </section>
+
+      <section class="modal is-hidden" id="workbench-modal" role="dialog" aria-modal="true" aria-labelledby="workbench-title">
+        <div class="panel workbench-panel">
+          <header class="panel-header"><div><span class="panel-kicker">СТОЛЯРНАЯ МАСТЕРСКАЯ</span><h2 id="workbench-title">Верстак</h2></div><button class="close-button" id="workbench-close" type="button" aria-label="Закрыть">×</button></header>
+          <div class="workbench-content"><div><span class="craft-heading">СЕТКА РЕЦЕПТА · 3 × 3</span><div class="slot-grid craft-grid" id="workbench-craft-grid"></div></div><span class="craft-arrow">→</span><button class="item-slot craft-output large-output" id="workbench-craft-output" type="button" aria-label="Создать предмет"><span class="craft-result-label">РЕЗУЛЬТАТ</span></button><div class="workbench-inventory"><span class="craft-heading">ИНВЕНТАРЬ</span><div class="slot-grid inventory-slots" id="workbench-inventory-slots"></div></div></div>
+          <div class="cursor-stack" id="workbench-cursor-stack"></div>
+        </div>
+      </section>
+
+      <section class="modal is-hidden" id="furnace-modal" role="dialog" aria-modal="true" aria-labelledby="furnace-title">
+        <div class="panel furnace-panel">
+          <header class="panel-header"><div><span class="panel-kicker">ПЕРЕРАБОТКА РУДЫ</span><h2 id="furnace-title">Печь</h2></div><button class="close-button" id="furnace-close" type="button" aria-label="Закрыть">×</button></header>
+          <div class="furnace-content"><button class="item-slot furnace-slot" id="furnace-input-slot" data-furnace-slot="input" type="button" aria-label="Сырьё"></button><div class="furnace-process"><span class="furnace-flame"><i id="furnace-fuel-fill"></i></span><span class="furnace-arrow"><i id="furnace-cook-fill"></i></span></div><button class="item-slot furnace-slot" id="furnace-fuel-slot" data-furnace-slot="fuel" type="button" aria-label="Топливо"></button><button class="item-slot furnace-slot furnace-result" id="furnace-output-slot" data-furnace-slot="output" type="button" aria-label="Готовый продукт"></button></div>
+          <p class="furnace-tip">Сырьё: необработанное железо · топливо: уголь</p>
+        </div>
+      </section>
+
+      <section class="modal is-hidden" id="pause-modal" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+        <div class="panel pause-panel">
+          <header class="panel-header"><div><span class="panel-kicker">МИР НА ПАУЗЕ</span><h2 id="pause-title">Передышка</h2></div><button class="close-button" id="pause-close" type="button" aria-label="Закрыть">×</button></header>
+          <div class="pause-actions"><button class="primary-button" id="resume-button" type="button">ПРОДОЛЖИТЬ <span>↗</span></button><button class="secondary-button" id="save-button" type="button">СОХРАНИТЬ МИР</button><button class="secondary-button" id="export-button" type="button">ЭКСПОРТ JSON</button><button class="secondary-button" id="import-button" type="button">ИМПОРТ JSON</button><input id="import-file" type="file" accept="application/json,.json" hidden /></div>
+          <div class="settings"><label for="volume-slider">ГРОМКОСТЬ <input id="volume-slider" type="range" min="0" max="100" value="45" /></label><button class="secondary-button mute-button" id="mute-button" data-muted="false" type="button">ЗВУК ВКЛ.</button><label for="sensitivity-slider">ЧУВСТВИТЕЛЬНОСТЬ <input id="sensitivity-slider" type="range" min="8" max="60" value="22" /></label></div>
+          <p class="pause-note">Сохранение хранится в браузере. JSON можно перенести на другое устройство.</p>
+        </div>
+      </section>
+
+      <section class="modal is-hidden" id="death-modal" role="dialog" aria-modal="true" aria-labelledby="death-title">
+        <div class="panel death-panel"><span class="panel-kicker">ПУТЕШЕСТВИЕ ПРОДОЛЖАЕТСЯ</span><h2 id="death-title">Вы потеряли сознание.</h2><p>Возвращайтесь к точке появления и заберите выпавшие предметы.</p><button class="primary-button" id="respawn-button" type="button">ВОЗРОДИТЬСЯ <span>↗</span></button></div>
+      </section>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      <div class="render-error is-hidden" id="render-error" role="alert"><strong>Не удалось открыть 3D-сцену</strong><span>Проверьте поддержку WebGL и подключение к CDN Three.js.</span></div>
+    </main>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
