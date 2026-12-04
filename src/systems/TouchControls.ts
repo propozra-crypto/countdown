@@ -21,7 +21,7 @@ export class TouchControls {
   private joyKnob!: Phaser.GameObjects.Image;
   private joyPointerId = -1;
   private joyCenter = new Phaser.Math.Vector2(0, 0);
-  private joyRadius = 56;
+  private joyRadius = 72;
   private container!: Phaser.GameObjects.Container;
 
   constructor(scene: Phaser.Scene) {
@@ -39,15 +39,15 @@ export class TouchControls {
     this.container = scene.add.container(0, 0).setDepth(900).setScrollFactor(0);
 
     // --- Джойстик ---
-    const joyX = 90;
-    const joyY = h - 90;
+    const joyX = 100;
+    const joyY = h - 100;
     this.joyCenter.set(joyX, joyY);
 
     const base = scene.make.graphics({ x: 0, y: 0 }, false);
     base.fillStyle(0x000000, 0.35);
-    base.fillCircle(64, 64, this.joyRadius + 8);
+    base.fillCircle(80, 80, this.joyRadius + 8);
     base.lineStyle(3, 0xffffff, 0.5);
-    base.strokeCircle(64, 64, this.joyRadius + 8);
+    base.strokeCircle(80, 80, this.joyRadius + 8);
     if (scene.textures.exists('joy-base')) scene.textures.remove('joy-base');
     base.generateTexture('joy-base', (this.joyRadius + 8) * 2, (this.joyRadius + 8) * 2);
     base.destroy();
@@ -71,7 +71,7 @@ export class TouchControls {
     // --- Кнопки ---
     const mkBtn = (x: number, y: number, r: number, label: string, color: number, onPress: () => void) => {
       const g = scene.make.graphics({ x: 0, y: 0 }, false);
-      g.fillStyle(color, 0.55);
+      g.fillStyle(color, 0.38);
       g.fillCircle(r, r, r);
       g.lineStyle(3, 0xffffff, 0.7);
       g.strokeCircle(r, r, r);
@@ -94,10 +94,10 @@ export class TouchControls {
       return img;
     };
 
-    mkBtn(w - 70, h - 80, 34, 'АТК', 0xdc2626, () => { this.attackPressed = true; });
-    mkBtn(w - 150, h - 70, 28, 'РЫВ', 0x2563eb, () => { this.dashPressed = true; });
-    mkBtn(w - 70, h - 165, 28, 'ДЕЙ', 0x16a34a, () => { this.actionPressed = true; });
-    mkBtn(w - 150, h - 150, 24, 'ЗЕЛ', 0x9333ea, () => { this.potionPressed = true; });
+    mkBtn(w - 70, h - 80, 44, 'АТК', 0xdc2626, () => { this.attackPressed = true; });
+    mkBtn(w - 180, h - 70, 38, 'РЫВ', 0x2563eb, () => { this.dashPressed = true; });
+    mkBtn(w - 70, h - 180, 36, 'ДЕЙ', 0x16a34a, () => { this.actionPressed = true; });
+    mkBtn(w - 180, h - 175, 32, 'ЗЕЛ', 0x9333ea, () => { this.potionPressed = true; });
 
     this.container.add([this.joyBase, this.joyKnob]);
     this.container.list.forEach(child => (child as Phaser.GameObjects.Image).setScrollFactor(0));

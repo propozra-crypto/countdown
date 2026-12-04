@@ -1,3 +1,4 @@
+import { safeArea } from '../systems/SafeArea';
 import { audio } from '../systems/AudioSystem';
 import { readSave, writeSave, type SaveData } from '../systems/SaveSystem';
 import Phaser from 'phaser';
@@ -147,7 +148,10 @@ export class GameScene extends Phaser.Scene {
     this.refreshHud();
 
     // Вступительная заставка: карточка главы + диалоги.
+    const onResize = () => { this.saveProgress(); this.scene.restart({ newGame: false }); };
+    this.scale.on('resize', onResize);
     this.events.once('shutdown', () => {
+      this.scale.off('resize', onResize);
       this.input.keyboard?.removeAllListeners();
     });
     this.time.addEvent({ delay: 5000, loop: true, callback: () => this.saveProgress() });
@@ -374,23 +378,25 @@ export class GameScene extends Phaser.Scene {
   // ---------- HUD ----------
 
   private buildHud(): void {
+    const margin = safeArea();
     const mkBar = (y: number, color: number) => {
-      this.add.rectangle(12, y, 180, 14, 0x111827, 0.85).setOrigin(0, 0.5).setScrollFactor(0).setDepth(950);
-      return this.add.rectangle(14, y, 176, 10, color).setOrigin(0, 0.5).setScrollFactor(0).setDepth(951);
+      this.add.rectangle(margin, y, 180, 14, 0x111827, 0.85).setOrigin(0, 0.5).setScrollFactor(0).setDepth(950);
+      return this.add.rectangle(margin + 2, y, 176, 10, color).setOrigin(0, 0.5).setScrollFactor(0).setDepth(951);
     };
-    this.hpFill = mkBar(20, 0xef4444);
-    this.xpFill = mkBar(40, 0x3b82f6);
-    this.add.text(12, 48, 'HP / XP', { fontFamily: 'monospace', fontSize: '11px', color: '#94a3b8' })
+    this.hpFill = mkBar(margin + 8, 0xef4444);
+    this.xpFill = mkBar(margin + 28, 0x3b82f6);
+    this.add.text(margin, margin + 38, 'HP / XP', { fontFamily: 'monospace', fontSize: '11px', color: '#94a3b8' })
       .setScrollFactor(0).setDepth(950);
 
-    this.invText = this.add.text(12, 66, '', {
+    this.invText = this.add.text(margin, margin + 55, '', {
       fontFamily: 'monospace', fontSize: '14px', color: '#fde68a',
       backgroundColor: '#00000088', padding: { x: 8, y: 4 },
     }).setScrollFactor(0).setDepth(950);
 
-    this.questText = this.add.text(this.scale.width / 2, 12, '', {
+    this.questText = this.add.text(this.scale.width / 2, margin, '', {
       fontFamily: 'monospace', fontSize: '14px', color: '#a5f3fc',
       backgroundColor: '#00000088', padding: { x: 10, y: 5 },
+    wordWrap: { width: Math.max(160, this.scale.width - 510) },
     }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(950);
 
     this.promptText = this.add.text(this.scale.width / 2, this.scale.height - 200, '', {
@@ -398,11 +404,11 @@ export class GameScene extends Phaser.Scene {
       backgroundColor: '#000000aa', padding: { x: 12, y: 6 },
     }).setOrigin(0.5).setScrollFactor(0).setDepth(950).setVisible(false);
 
-    this.bannerText = this.add.text(this.scale.width / 2, 120, '', {
-      fontFamily: 'monospace', fontSize: '34px', color: '#fbbf24', fontStyle: 'bold',
+    this.bannerText = this.add.text(this.scale.width / 2, margin + 100, '', {
+      fontFamily: 'monospace', fontSize: '23px', color: '#fbbf24', fontStyle: 'bold',
     }).setOrigin(0.5).setScrollFactor(0).setDepth(960).setAlpha(0);
 
-    this.add.text(this.scale.width - 12, 102, 'ПАУЗА', {
+    this.add.text(this.scale.width - margin, margin, 'ПАУЗА', {
       fontSize: '18px', backgroundColor: '#1e293b', padding: { x: 14, y: 12 },
     }).setOrigin(1, 0).setScrollFactor(0).setDepth(970).setInteractive()
       .on('pointerdown', () => this.togglePause());
@@ -811,8 +817,7 @@ export class GameScene extends Phaser.Scene {
     const need = this.inv.level * 50;
     this.xpFill.setDisplaySize(Math.max(0, (176 * this.inv.xp) / need), 10);
     this.invText.setText(
-      `🪙 ${this.inv.coins}   🧪 ${this.inv.potions} (Q)   💎 ${this.inv.crystals}` +
-      (this.inv.hasAmulet ? '   📿 Амулет' : '') + `   ⚔️ ${this.inv.swordDamage}   Ур. ${this.inv.level}`,
+      `Монеты ${this.inv.coins} | Зелья ${this.inv.potions}\nКристаллы ${this.inv.crystals} | Ур. ${this.inv.level}`,
     );
     this.questText.setText(`📜 ${this.quests.progressText()}`);
   }
@@ -857,6 +862,7 @@ export class GameScene extends Phaser.Scene {
   // ---------- Цикл ----------
 
   update(_time: number, delta: number): void {
+    this.touch.setVisible(!this.dialogue.active && !this.paused);
     const dt = delta / 1000;
     this.attackCd = Math.max(0, this.attackCd - delta);
     this.dashCd = Math.max(0, this.dashCd - delta);
