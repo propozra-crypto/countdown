@@ -142,6 +142,7 @@ export class GameScene extends Phaser.Scene {
 
     this.touch = new TouchControls(this);
     this.dialogue = new DialogueUI(this);
+    this.events.on('modal-open', () => { this.player.setVelocity(0, 0); this.touch.setVisible(false); });
     this.buildHud();
     this.buildLocation(this.location, this.loadedSave?.x ?? WORLD_W / 2, this.loadedSave?.y ?? WORLD_H / 2);
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
@@ -153,6 +154,7 @@ export class GameScene extends Phaser.Scene {
     this.scale.on('resize', onResize);
     this.events.once('shutdown', () => {
       this.scale.off('resize', onResize);
+      this.events.removeAllListeners('modal-open');
       this.input.keyboard?.removeAllListeners();
     });
     this.time.addEvent({ delay: 5000, loop: true, callback: () => this.saveProgress() });
@@ -417,6 +419,11 @@ export class GameScene extends Phaser.Scene {
     }).setOrigin(1, 0).setScrollFactor(0).setDepth(970).setInteractive()
       .on('pointerdown', () => this.togglePause());
 
+    this.add.text(this.scale.width - margin, margin + 50, 'СНАРЯЖЕНИЕ', {
+      fontSize: '15px', backgroundColor: '#1e293b', padding: { x: 12, y: 12 },
+    }).setOrigin(1, 0).setScrollFactor(0).setDepth(970).setInteractive()
+      .on('pointerdown', () => this.togglePause(true));
+
     // Полоса босса
     const bw = 420;
     const bg = this.add.rectangle(this.scale.width / 2, 52, bw, 16, 0x111827, 0.9).setScrollFactor(0).setDepth(950);
@@ -434,6 +441,7 @@ export class GameScene extends Phaser.Scene {
     kb.on('keydown-K', () => this.tryDash());
     kb.on('keydown-E', () => this.tryInteract());
     kb.on('keydown-Q', () => this.usePotion());
+    kb.on('keydown-I', () => this.togglePause(true));
     kb.on('keydown-P', () => this.togglePause());
     kb.on('keydown-ESC', () => this.togglePause());
   }
@@ -833,15 +841,16 @@ export class GameScene extends Phaser.Scene {
       x: this.player.x, y: this.player.y });
   }
 
-  private togglePause(): void {
+  private togglePause(equipment = false): void {
     if (this.dialogue.active) return;
     this.paused = !this.paused;
+    if (this.paused) { this.physics.world.pause(); this.player.setVelocity(0, 0); this.touch.setVisible(false); }
     if (this.paused) this.saveProgress();
     if (this.paused) {
       const panel = this.add.container(0, 0).setDepth(1200).setScrollFactor(0);
-      const bg = this.add.rectangle(this.scale.width / 2, this.scale.height / 2, 420, 260, 0x0f172a, 0.95)
+      const bg = this.add.rectangle(this.scale.width / 2, this.scale.height / 2, Math.min(520, this.scale.width - 40), Math.min(310, this.scale.height - 24), 0x0f172a, 0.95)
         .setStrokeStyle(3, 0x64748b);
-      const title = this.add.text(this.scale.width / 2, this.scale.height / 2 - 90, '⏸ Пауза', {
+      const title = this.add.text(this.scale.width / 2, this.scale.height / 2 - 90, equipment ? 'Снаряжение' : 'Пауза', {
         fontFamily: 'monospace', fontSize: '28px', color: '#ffffff',
       }).setOrigin(0.5);
       const mkBtn = (y: number, label: string, cb: () => void) => {
@@ -852,9 +861,16 @@ export class GameScene extends Phaser.Scene {
         t.on('pointerdown', cb);
         return t;
       };
-      const b1 = mkBtn(this.scale.height / 2 - 20, '▶ Продолжить', () => this.togglePause());
-      const b2 = mkBtn(this.scale.height / 2 + 40, '▶ В главное меню', () => this.scene.start('Menu'));
+      if (equipment) {
+        const details = this.add.text(this.scale.width / 2, this.scale.height / 2 - 22,
+          `Меч: ${this.inv.swordDamage} урона | Уровень ${this.inv.level}\nЗдоровье: ${Math.ceil(this.hp)}/${this.inv.maxHp} | Зелья: ${this.inv.potions}\nМонеты: ${this.inv.coins} | Кристаллы: ${this.inv.crystals}\nАмулет леса: ${this.inv.hasAmulet ? 'надет' : 'не найден'}`,
+          { fontFamily: 'monospace', fontSize: '16px', color: '#fde68a', align: 'center' }).setOrigin(0.5).setScrollFactor(0);
+        panel.add(details);
+      }
+      const b1 = mkBtn(this.scale.height / 2 + (equipment ? 60 : -20), '▶ Продолжить', () => this.togglePause());
+      const b2 = mkBtn(this.scale.height / 2 + (equipment ? 105 : 40), '▶ В главное меню', () => this.scene.start('Menu'));
       panel.add([bg, title, b1, b2]);
+      panel.sendToBack(bg);
       panel.list.forEach(child => (child as Phaser.GameObjects.Image).setScrollFactor(0));
       this.pauseContainer = panel;
     } else {
@@ -866,7 +882,17 @@ export class GameScene extends Phaser.Scene {
   // ---------- Цикл ----------
 
   update(_time: number, delta: number): void {
-    this.touch.setVisible(!this.dialogue.active && !this.paused);
+    const frozen = this.dialogue.active || this.paused;
+    this.touch.setVisible(!frozen);
+    if (frozen) {
+      this.physics.world.pause();
+      this.player.setVelocity(0, 0);
+      this.tweens.pauseAll();
+      if (this.touch.actionPressed && this.dialogue.active) this.dialogue.advance();
+      this.touch.consume();
+      return;
+    }
+    this.tweens.resumeAll();
     const dt = delta / 1000;
     this.attackCd = Math.max(0, this.attackCd - delta);
     this.dashCd = Math.max(0, this.dashCd - delta);

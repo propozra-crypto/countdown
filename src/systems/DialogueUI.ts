@@ -48,6 +48,8 @@ export class DialogueUI {
     this.queue = [...lines];
     this.onDone = onDone ?? null;
     this.active = true;
+    this.scene.physics.world.pause();
+    this.scene.events.emit('modal-open');
     this.container.setVisible(true);
     this.next();
   }

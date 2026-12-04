@@ -76,7 +76,7 @@ test('screen joystick moves hero and screen pause freezes physics', async ({ pag
   await page.mouse.up();
   const x = await page.evaluate(async () => (await import('/src/main.ts' as string)).game.scene.getScene('Game').player.x);
   expect(x).toBeGreaterThan(650);
-  await page.mouse.click(900, 120);
+  await page.mouse.click(900, 32);
   await page.waitForTimeout(100);
   expect(await page.evaluate(async () => (await import('/src/main.ts' as string)).game.scene.getScene('Game').physics.world.isPaused)).toBe(true);
 });

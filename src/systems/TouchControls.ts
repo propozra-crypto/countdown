@@ -1,3 +1,4 @@
+import { safeArea } from './SafeArea';
 import Phaser from 'phaser';
 
 /**
@@ -33,14 +34,14 @@ export class TouchControls {
 
   private build(): void {
     const scene = this.scene;
-    const w = scene.scale.width;
+    const w = scene.scale.width - Math.max(0, safeArea() - 16);
     const h = scene.scale.height;
 
     this.container = scene.add.container(0, 0).setDepth(900).setScrollFactor(0);
 
     // --- Джойстик ---
-    const joyX = 100;
-    const joyY = h - 100;
+    const joyX = safeArea() + 84;
+    const joyY = h - safeArea() - 84;
     this.joyCenter.set(joyX, joyY);
 
     const base = scene.make.graphics({ x: 0, y: 0 }, false);
@@ -54,9 +55,23 @@ export class TouchControls {
     this.joyBase = scene.add.image(joyX, joyY, 'joy-base').setAlpha(0.85);
     this.joyBase.setInteractive({ useHandCursor: false });
     this.joyBase.on('pointerdown', (p: Phaser.Input.Pointer) => this.joyDown(p));
-    this.joyBase.on('pointermove', (p: Phaser.Input.Pointer) => this.joyMove(p));
-    this.joyBase.on('pointerup', () => this.joyUp());
-    this.joyBase.on('pointerout', () => this.joyUp());
+    // Track the owning pointer globally: dragging outside the drawn ring stays active.
+    const move = (p: Phaser.Input.Pointer) => this.joyMove(p);
+    const up = (p: Phaser.Input.Pointer) => { if (p.id === this.joyPointerId) this.joyUp(); };
+    const down = (p: Phaser.Input.Pointer) => {
+      if (this.container.visible && !this.active && p.x < Math.min(260, w * 0.38) && p.y > h * 0.45) this.joyDown(p);
+    };
+    const reset = () => this.joyUp();
+    scene.input.on('pointermove', move);
+    scene.input.on('pointerup', up);
+    scene.input.on('pointerupoutside', up);
+    scene.input.on('pointerdown', down);
+    scene.game.events.on('blur', reset);
+    scene.events.once('shutdown', () => {
+      scene.input.off('pointermove', move); scene.input.off('pointerup', up);
+      scene.input.off('pointerupoutside', up); scene.input.off('pointerdown', down);
+      scene.game.events.off('blur', reset);
+    });
 
     const knob = scene.make.graphics({ x: 0, y: 0 }, false);
     knob.fillStyle(0xffffff, 0.85);
@@ -104,6 +119,7 @@ export class TouchControls {
   }
 
   private joyDown(p: Phaser.Input.Pointer): void {
+    if (!this.container.visible || this.active) return;
     this.joyPointerId = p.id;
     this.active = true;
     this.joyMove(p);
@@ -143,6 +159,7 @@ export class TouchControls {
   }
 
   public setVisible(v: boolean): void {
+    if (!v) { this.joyUp(); this.consume(); }
     this.container.setVisible(v);
   }
 
