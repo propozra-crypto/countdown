@@ -1,3 +1,4 @@
+import { decorate } from '../systems/Environment';
 import { safeArea } from '../systems/SafeArea';
 import { audio } from '../systems/AudioSystem';
 import { readSave, writeSave, type SaveData } from '../systems/SaveSystem';
@@ -137,7 +138,7 @@ export class GameScene extends Phaser.Scene {
     this.pickupGroup = this.physics.add.group();
 
     this.player = this.physics.add.sprite(WORLD_W / 2, WORLD_H / 2, 'hero-down-0');
-    this.player.setScale(2).setCollideWorldBounds(true).setDepth(10);
+    this.player.setScale(3).setCollideWorldBounds(true).setDepth(10);
 
     this.touch = new TouchControls(this);
     this.dialogue = new DialogueUI(this);
@@ -229,6 +230,7 @@ export class GameScene extends Phaser.Scene {
     else if (id === 'forest') this.buildForest(rand);
     else this.buildRuins(rand);
 
+    this.worldObjects.push(decorate(this, id, rand));
     this.player.setPosition(spawnX, spawnY);
     this.physics.add.collider(this.player, this.walls);
     this.physics.add.collider(this.enemyGroup, this.walls);
@@ -331,7 +333,8 @@ export class GameScene extends Phaser.Scene {
   private spawnNpc(id: string, name: string, x: number, y: number): void {
     const tex = id === 'elder' ? 'npc-elder-0' : id === 'merchant' ? 'npc-merchant-0'
       : id === 'smith' ? 'npc-smith-0' : 'npc-villager-0';
-    const s = this.physics.add.sprite(x, y, tex).setScale(2).setDepth(5);
+    const s = this.physics.add.sprite(x, y, tex).setScale(3).setDepth(5);
+    s.setBodySize(10, 10).setOffset(3, 6);
     s.setImmovable(true);
     this.npcs.push({ sprite: s, id, name });
     this.worldObjects.push(s);
@@ -353,7 +356,8 @@ export class GameScene extends Phaser.Scene {
 
   private spawnEnemy(type: EnemyType, x: number, y: number): void {
     const st = ENEMY_STATS[type];
-    const s = this.physics.add.sprite(x, y, st.tex).setScale(2).setDepth(5);
+    const s = this.physics.add.sprite(x, y, st.tex).setScale(3).setDepth(5);
+    s.setBodySize(10, 10).setOffset(3, 6);
     s.play(st.anim);
     s.setCollideWorldBounds(true);
     this.enemyGroup.add(s);
@@ -364,7 +368,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private spawnBoss(x: number, y: number): void {
-    const s = this.physics.add.sprite(x, y, 'boss-0').setScale(2).setDepth(6);
+    const s = this.physics.add.sprite(x, y, 'boss-0').setScale(3).setDepth(6);
     s.play('boss-idle');
     s.setCollideWorldBounds(true);
     this.enemyGroup.add(s);
@@ -983,7 +987,7 @@ export class GameScene extends Phaser.Scene {
         if (dist < (e.type === 'boss' ? 70 : 40) && e.attackCd <= 0) {
           e.attackCd = 900;
           this.hurtPlayer(e.dmg, e.sprite.x, e.sprite.y);
-          this.tweens.add({ targets: e.sprite, scale: 2.4, duration: 90, yoyo: true });
+          this.tweens.add({ targets: e.sprite, scale: 3.3, duration: 90, yoyo: true });
         }
       } else {
         // Блуждание
