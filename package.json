@@ -10,9 +10,10 @@
     "preview": "vite preview",
     "assets": "node scripts/generate-assets.mjs",
     "test": "vitest run tests",
-    "cap:sync": "npm run build && npx cap sync",
+    "cap:sync": "npm run build && npx cap sync android && npm run android:configure",
     "cap:open:android": "npx cap open android",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "android:configure": "node scripts/configure-android.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^6.2.0",

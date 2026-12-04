@@ -1,3 +1,4 @@
+import { safeArea } from './SafeArea';
 import Phaser from 'phaser';
 import { DialogueLine } from '../data/story';
 
@@ -22,16 +23,18 @@ export class DialogueUI {
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
     const { width, height } = scene.scale;
+    const edge = Math.max(20, safeArea());
+    const bottom = height - edge;
 
-    const box = scene.add.rectangle(width / 2, height - 70, width - 40, 110, 0x0f172a, 0.92);
+    const box = scene.add.rectangle(width / 2, bottom - 55, width - edge * 2, 110, 0x0f172a, 0.92);
     box.setStrokeStyle(3, 0xfbbf24);
-    this.nameText = scene.add.text(30, height - 118, '', {
+    this.nameText = scene.add.text(edge + 10, bottom - 102, '', {
       fontFamily: 'monospace', fontSize: '15px', color: '#fbbf24', fontStyle: 'bold',
     });
-    this.bodyText = scene.add.text(30, height - 95, '', {
-      fontFamily: 'monospace', fontSize: '16px', color: '#f1f5f9', wordWrap: { width: width - 80 },
+    this.bodyText = scene.add.text(edge + 10, bottom - 79, '', {
+      fontFamily: 'monospace', fontSize: '16px', color: '#f1f5f9', wordWrap: { width: width - edge * 2 - 24 },
     });
-    this.hintText = scene.add.text(width - 40, height - 30, 'ДЕЙ / E ▸', {
+    this.hintText = scene.add.text(width - edge - 12, bottom - 12, 'ДЕЙ / E ▸', {
       fontFamily: 'monospace', fontSize: '13px', color: '#94a3b8',
     }).setOrigin(1, 0.5);
 

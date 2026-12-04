@@ -80,3 +80,59 @@ test('screen joystick moves hero and screen pause freezes physics', async ({ pag
   await page.waitForTimeout(100);
   expect(await page.evaluate(async () => (await import('/src/main.ts' as string)).game.scene.getScene('Game').physics.world.isPaused)).toBe(true);
 });
+
+test('phone viewport: fullscreen, extended stick, inventory and dialogue freeze combat', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto('/');
+  await page.waitForFunction(async () => (await import('/src/main.ts' as string)).game.scene.isActive('Menu'));
+  await page.waitForTimeout(300);
+  const canvas = await page.locator('canvas').boundingBox();
+  expect(canvas).toEqual({ x: 0, y: 0, width: 844, height: 390 });
+  await page.mouse.click(422, 220 * 390 / 640);
+  await page.waitForTimeout(1700);
+  await page.evaluate(async () => {
+    const s = (await import('/src/main.ts' as string)).game.scene.getScene('Game');
+    while (s.dialogue.active) s.dialogue.advance();
+    s.player.setPosition(640, 480);
+  });
+  await page.waitForTimeout(100);
+  await page.mouse.move(100, 290);
+  await page.mouse.down();
+  await page.mouse.move(330, 240);
+  await page.waitForTimeout(180);
+  expect(await page.evaluate(async () => {
+    const s = (await import('/src/main.ts' as string)).game.scene.getScene('Game');
+    return s.touch.active && s.touch.vector.x > 0.9;
+  })).toBe(true);
+  await page.mouse.up();
+  await page.mouse.click(770, 84);
+  await page.waitForTimeout(100);
+  const frozenState = () => page.evaluate(async () => {
+    const s = (await import('/src/main.ts' as string)).game.scene.getScene('Game');
+    return { paused: s.physics.world.isPaused, visible: s.touch.container.visible,
+      x: s.enemies[0].sprite.x, cd: s.attackCd,
+      equipment: s.pauseContainer?.list.some(o => o.text?.includes('Меч:')) };
+  });
+  const before = await frozenState();
+  expect(before.paused).toBe(true);
+  expect(before.visible).toBe(false);
+  expect(before.equipment).toBe(true);
+  await page.waitForTimeout(400);
+  expect(await frozenState()).toEqual(before);
+  await page.mouse.click(422, 255);
+  await page.waitForTimeout(100);
+  await page.evaluate(async () => {
+    const s = (await import('/src/main.ts' as string)).game.scene.getScene('Game');
+    s.dialogue.start([{ speaker: 'Проверка', text: 'Время остановлено.' }]);
+  });
+  await page.waitForTimeout(100);
+  const dialogue = await frozenState();
+  expect(dialogue.paused).toBe(true);
+  expect(dialogue.visible).toBe(false);
+  await page.waitForTimeout(300);
+  expect((await frozenState()).x).toBe(dialogue.x);
+  expect(errors).toEqual([]);
+  await page.screenshot({ path: 'test-results/phone-dialogue.png' });
+});

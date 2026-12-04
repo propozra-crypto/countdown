@@ -884,6 +884,8 @@ export class GameScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     const frozen = this.dialogue.active || this.paused;
     this.touch.setVisible(!frozen);
+    if (frozen) this.player.anims.pause(); else this.player.anims.resume();
+    for (const enemy of this.enemies) if (!enemy.dead) { if (frozen) enemy.sprite.anims.pause(); else enemy.sprite.anims.resume(); }
     if (frozen) {
       this.physics.world.pause();
       this.player.setVelocity(0, 0);
